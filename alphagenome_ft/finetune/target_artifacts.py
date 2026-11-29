@@ -89,7 +89,12 @@ def blacklist_regions(top: pd.DataFrame, threshold: float, *, pad: int = 0) -> p
     return pd.DataFrame(rows, columns=["chrom", "start", "end"])
 
 
-def extreme_blocks(blocks: pd.DataFrame, factor: float) -> pd.DataFrame:
-    """Blocks whose summed signal is at least ``factor`` times the median block."""
-    threshold = factor * blocks.block_mean_sum.median()
+def extreme_blocks(blocks: pd.DataFrame, factor: float, reference_quantile: float = 0.5) -> pd.DataFrame:
+    """Blocks whose summed signal is at least ``factor`` times a reference quantile of all blocks.
+
+    The default reference is the median. Sources whose signal is concentrated in
+    gene-rich regions have a heavy right tail, so a high reference quantile such
+    as 0.99 flags only outliers beyond that tail.
+    """
+    threshold = factor * float(np.quantile(blocks.block_mean_sum, reference_quantile))
     return blocks[blocks.block_mean_sum >= threshold][["chrom", "start", "end"]].reset_index(drop=True)

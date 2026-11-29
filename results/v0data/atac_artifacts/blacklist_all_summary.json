@@ -1,0 +1,217 @@
+{
+  "bin_factor": 10.0,
+  "block_factor": 2.0,
+  "block_reference_quantile": 0.99,
+  "pad": 1000,
+  "encode": {
+    "hg38": "results/v0data/atac_artifacts/encode/hg38-blacklist.v2.bed.gz",
+    "mm10": "results/v0data/atac_artifacts/encode/mm10-blacklist.v2.bed.gz"
+  },
+  "encode_reasons": [
+    "High Signal Region"
+  ],
+  "sources": {
+    "hda_human": {
+      "regions": {
+        "encode_high_signal_region": 594,
+        "extreme_window": 10
+      },
+      "windows_removed_by_reason": {
+        "encode_high_signal_region": {
+          "train": 1850,
+          "test": 35,
+          "valid": 23
+        },
+        "extreme_window": {
+          "train": 8,
+          "test": 1
+        }
+      },
+      "windows_removed": {
+        "test": "36/1055",
+        "train": "1857/17775",
+        "valid": "23/1107"
+      }
+    },
+    "liu_hdma_human": {
+      "regions": {
+        "encode_high_signal_region": 594,
+        "extreme_window": 6
+      },
+      "windows_removed_by_reason": {
+        "encode_high_signal_region": {
+          "train": 1850,
+          "test": 35,
+          "valid": 23
+        },
+        "extreme_window": {
+          "train": 6
+        }
+      },
+      "windows_removed": {
+        "test": "35/1055",
+        "train": "1856/17775",
+        "valid": "23/1107"
+      }
+    },
+    "johansen2025_human": {
+      "regions": {
+        "encode_high_signal_region": 594,
+        "extreme_bin": 1
+      },
+      "windows_removed_by_reason": {
+        "encode_high_signal_region": {
+          "train": 1850,
+          "test": 35,
+          "valid": 23
+        },
+        "extreme_bin": {
+          "train": 1
+        }
+      },
+      "windows_removed": {
+        "test": "35/1055",
+        "train": "1850/17775",
+        "valid": "23/1107"
+      }
+    },
+    "johansen2025_macaque": {
+      "regions": {
+        "extreme_window": 1
+      },
+      "windows_removed_by_reason": {
+        "extreme_window": {
+          "train": 1
+        }
+      },
+      "windows_removed": {
+        "test": "0/1023",
+        "train": "1/16175",
+        "valid": "0/1111"
+      }
+    },
+    "johansen2025_marmoset": {
+      "regions": {},
+      "windows_removed_by_reason": {},
+      "windows_removed": {}
+    },
+    "zemke2023_human": {
+      "regions": {
+        "encode_high_signal_region": 594,
+        "extreme_bin": 5,
+        "extreme_window": 5
+      },
+      "windows_removed_by_reason": {
+        "encode_high_signal_region": {
+          "train": 1850,
+          "test": 35,
+          "valid": 23
+        },
+        "extreme_bin": {
+          "train": 5
+        },
+        "extreme_window": {
+          "train": 5
+        }
+      },
+      "windows_removed": {
+        "test": "35/1055",
+        "train": "1851/17775",
+        "valid": "23/1107"
+      }
+    },
+    "zemke2023_macaque": {
+      "regions": {
+        "extreme_window": 9,
+        "extreme_bin": 6
+      },
+      "windows_removed_by_reason": {
+        "extreme_bin": {
+          "train": 5,
+          "valid": 1
+        },
+        "extreme_window": {
+          "train": 4,
+          "valid": 1,
+          "test": 1
+        }
+      },
+      "windows_removed": {
+        "test": "1/1023",
+        "train": "8/16175",
+        "valid": "1/1111"
+      }
+    },
+    "zemke2023_marmoset": {
+      "regions": {
+        "extreme_bin": 6,
+        "extreme_window": 4
+      },
+      "windows_removed_by_reason": {
+        "extreme_bin": {
+          "train": 4,
+          "test": 1
+        },
+        "extreme_window": {
+          "train": 2,
+          "test": 1
+        }
+      },
+      "windows_removed": {
+        "test": "1/1022",
+        "train": "5/15645",
+        "valid": "0/967"
+      }
+    },
+    "zemke2023_mouse": {
+      "regions": {
+        "encode_high_signal_region": 2555,
+        "extreme_bin": 5,
+        "extreme_window": 4
+      },
+      "windows_removed_by_reason": {
+        "encode_high_signal_region": {
+          "train": 2582,
+          "valid": 168,
+          "test": 105
+        },
+        "extreme_bin": {
+          "train": 4
+        },
+        "extreme_window": {
+          "train": 3
+        }
+      },
+      "windows_removed": {
+        "test": "105/950",
+        "train": "2582/15242",
+        "valid": "168/987"
+      }
+    },
+    "zemke2024_human": {
+      "regions": {
+        "encode_high_signal_region": 594,
+        "extreme_window": 3,
+        "extreme_bin": 1
+      },
+      "windows_removed_by_reason": {
+        "encode_high_signal_region": {
+          "train": 1850,
+          "test": 35,
+          "valid": 23
+        },
+        "extreme_bin": {
+          "train": 1
+        },
+        "extreme_window": {
+          "train": 3
+        }
+      },
+      "windows_removed": {
+        "test": "35/1055",
+        "train": "1853/17775",
+        "valid": "23/1107"
+      }
+    }
+  }
+}
