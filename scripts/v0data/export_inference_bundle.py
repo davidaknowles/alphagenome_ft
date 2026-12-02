@@ -39,27 +39,48 @@ def main() -> None:
         default=REPO_ROOT / "docs/v0data_inference_bundle",
         help="Directory whose files (README.md, AGENTS.md, ...) are copied into the bundle.",
     )
+    parser.add_argument(
+        "--base-model-version",
+        default="all_folds",
+        help="AlphaGenome JAX checkpoint the run was fine-tuned from, e.g. FOLD_1. The loader downloads this version.",
+    )
+    parser.add_argument(
+        "--dataset-config",
+        type=Path,
+        help="datasets.json used for training. Required for runs without continuation.json (head-only warmups).",
+    )
     args = parser.parse_args()
 
     run_dir = args.checkpoint.resolve().parent
-    continuation = json.loads((run_dir / "continuation.json").read_text())
+    # Adapter runs continue a head warmup and record it in continuation.json; warmup runs have none.
+    continuation_path = run_dir / "continuation.json"
+    continuation = json.loads(continuation_path.read_text()) if continuation_path.exists() else {}
+    dataset_config = args.dataset_config or REPO_ROOT / continuation["dataset_config"]
     metrics = json.loads((args.checkpoint / "metrics.json").read_text())
+    checkpoint_config = json.loads((args.checkpoint / "config.json").read_text())
+    # continuation.json carries LoCon settings even for LoRA-only arms; keep those the checkpoint uses.
+    prefixes = tuple(
+        prefix
+        for prefix, key in (("lora_", "backbone_lora_config"), ("locon_", "backbone_locon_config"))
+        if checkpoint_config.get(key)
+    )
     provenance = {
         "run": run_dir.name,
         "selected_checkpoint": args.checkpoint.name,
         "epoch": metrics["epoch"],
         "global_step": metrics["global_step"],
-        "adapters": {key: continuation[key] for key in continuation if key.startswith(("lora_", "locon_"))},
-        "head_warmup_checkpoint": Path(continuation["source_checkpoint"]).name,
-        "dataset_config": Path(continuation["dataset_config"]).parent.name,
+        "adapters": {key: continuation[key] for key in continuation if prefixes and key.startswith(prefixes)},
+        "head_warmup_checkpoint": Path(continuation["source_checkpoint"]).name if continuation else None,
+        "dataset_config": Path(dataset_config).parent.name,
         "alphagenome_ft_commit": _git_commit(),
-        "base_model": "AlphaGenome JAX all_folds",
+        "base_model": f"AlphaGenome JAX {args.base_model_version}",
+        "base_model_version": args.base_model_version,
         "reference_assemblies": REFERENCE_ASSEMBLIES,
     }
     if args.evaluation is not None:
         provenance["evaluation"] = args.evaluation.stem
     bundle = export_inference_bundle(
-        args.checkpoint, REPO_ROOT / continuation["dataset_config"], args.output, provenance=provenance
+        args.checkpoint, dataset_config, args.output, provenance=provenance
     )
     if args.evaluation is not None:
         (bundle / "evaluation.md").write_text(args.evaluation.with_suffix(".md").read_text())

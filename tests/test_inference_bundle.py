@@ -7,11 +7,13 @@ from alphagenome.data import genome
 
 from alphagenome_ft.finetune.config import head_layout_signature, load_targets_config, prepare_head_specs
 from alphagenome_ft.inference_bundle import (
+    bundle_base_model_version,
     bundle_head_specs,
     export_inference_bundle,
     gene_expression,
     head_organism_index,
     load_gene_annotation,
+    load_inference_bundle,
     read_bundle_heads,
 )
 
@@ -118,6 +120,29 @@ def test_bundle_reproduces_head_layout_without_targets(tmp_path: Path):
 
     organisms = {head["id"]: head_organism_index(head) for head in heads}
     assert organisms["toy_rna_human"] != organisms["toy_rna_mouse"]
+
+
+def test_bundle_loads_onto_its_recorded_base_version(tmp_path: Path, monkeypatch):
+    import alphagenome_ft.custom_model as custom_model
+    import importlib
+
+    train = importlib.import_module("alphagenome_ft.finetune.train")
+
+    checkpoint, datasets = _write_training_run(tmp_path)
+    old = export_inference_bundle(checkpoint, datasets, tmp_path / "old")
+    fold1 = export_inference_bundle(
+        checkpoint, datasets, tmp_path / "fold1", provenance={"base_model_version": "FOLD_1"}
+    )
+    assert bundle_base_model_version(old) == "all_folds"
+    assert bundle_base_model_version(fold1) == "FOLD_1"
+
+    calls = []
+    monkeypatch.setattr(train, "register_predefined_heads", lambda specs: None)
+    monkeypatch.setattr(custom_model, "load_checkpoint", lambda path, **kwargs: calls.append(kwargs))
+    load_inference_bundle(fold1)
+    load_inference_bundle(fold1, base_model_version="all_folds")
+    assert calls[0]["base_model_version"] == "FOLD_1"
+    assert calls[1]["base_model_version"] == "all_folds"
 
 
 def test_bundle_refuses_existing_directory(tmp_path: Path):

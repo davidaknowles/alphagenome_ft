@@ -166,6 +166,15 @@ def bundle_head_specs(bundle_dir: str | Path, head_ids: Sequence[str] | None = N
     return prepare_head_specs({"heads": heads}, require_target_files=False)
 
 
+def bundle_base_model_version(bundle_dir: str | Path) -> str:
+    """Return the AlphaGenome checkpoint version a bundle was fine-tuned from.
+
+    Bundles written before the version was recorded were all fine-tuned from ``all_folds``.
+    """
+    payload = json.loads((Path(bundle_dir) / HEADS_FILE).read_text())
+    return str(payload.get("provenance", {}).get("base_model_version", "all_folds"))
+
+
 def load_inference_bundle(
     bundle_dir: str | Path,
     *,
@@ -174,16 +183,22 @@ def load_inference_bundle(
 ):
     """Register the bundle's heads and load its checkpoint onto the base model.
 
+    The adapters and heads only reproduce the trained model on the AlphaGenome
+    checkpoint they were fine-tuned from, which the bundle records (see
+    :func:`bundle_base_model_version`).
+
     Args:
         bundle_dir: Bundle directory written by :func:`export_inference_bundle`.
-        base_checkpoint_path: Local pretrained AlphaGenome ``all_folds`` checkpoint. If
-            omitted, the base model is downloaded through Kaggle.
+        base_checkpoint_path: Local copy of the bundle's base AlphaGenome checkpoint
+            (for example ``.../alphagenome/jax/fold_1/1``). If omitted, that version is
+            downloaded through Kaggle.
         **load_kwargs: Passed to :func:`alphagenome_ft.load_checkpoint`, for example
             ``runtime_backbone_param_dtype="bfloat16"``.
     """
     from alphagenome_ft.custom_model import load_checkpoint
     from alphagenome_ft.finetune.train import register_predefined_heads
 
+    load_kwargs.setdefault("base_model_version", bundle_base_model_version(bundle_dir))
     register_predefined_heads(bundle_head_specs(bundle_dir))
     return load_checkpoint(
         Path(bundle_dir).resolve(),
