@@ -12,6 +12,10 @@ There are three bundles, one per fine-tuning strategy:
 
 `provenance` in each bundle's `heads.json` records which run and epoch it holds. `evaluation.md` gives per-source values for all three.
 
+## License
+
+These parameters are a derivative of the AlphaGenome model parameters and are distributed under the same terms (`LICENSE`): non-commercial use by non-commercial organizations only, and the same terms apply to any model fine-tuned from them. The `alphagenome-ft` code is distributed separately under its own license.
+
 ## Model
 
 - **Backbone.** Pretrained AlphaGenome JAX `FOLD_1`, shared across all sources. The `lora` bundle adds low-rank adapters (LoRA, rank 16, alpha 16) on the attention and pair projections; `lora_locon` also adds low-rank convolution adapters (LoCon, rank 4, alpha 1) on downsampling blocks 2–5. `head_only` leaves the backbone unchanged.
@@ -33,6 +37,7 @@ Held-out performance is the signed double-centered Pearson correlation $R$ betwe
 | `genes/<head>.npz` | exon geometry and observed pseudobulk CPM for each RNA head |
 | `evaluation.md` | held-out correlations per native source and strategy |
 | `build-constraints.txt` | build pins for the install command below |
+| `LICENSE` | terms of use for these parameters |
 | `SHA256SUMS` | checksums; verify with `sha256sum -c SHA256SUMS` |
 
 ## Requirements

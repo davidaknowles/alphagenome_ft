@@ -1,0 +1,10 @@
+Usage and Limitations
+License
+
+Unless required by applicable law or agreed to in writing, all software and materials distributed here (under the Apache 2.0 License with respect to model code and non-commercial terms for the model parameters) are distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the licenses for the specific language governing permissions and limitations under those licenses.
+
+Intended usage
+
+- Non-Commercial use only: The model parameters are restricted to non-commercial use by non-commercial organizations (e.g., universities, non-profits, research institutes, and journalism). It must not be used for any commercial activities or on behalf of commercial entities.
+- Model derivatives: If you fine-tune or modify this model, the resulting model is classified as a "Derivative". All derivatives are subject to these exact same terms, meaning strictly no commercial use is permitted for fine-tuned versions.
+- Distillation: Training a new model using the outputs or predictions of AlphaGenome is also restricted; resulting models must be governed by the AlphaGenome Model Parameters Terms of Use
