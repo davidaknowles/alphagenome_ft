@@ -1,0 +1,15 @@
+{
+  "title": "alphagenome-ft: fine-tuning AlphaGenome, with the v0data single-cell multiome fine-tune from the FOLD_1 checkpoint",
+  "upload_type": "software",
+  "description": "Fork of alphagenome-ft for fine-tuning AlphaGenome on new genomic tracks. This release adds the code, FOLD_1-aligned train/validation/test window splits and ATAC exclusion lists for a joint fine-tune of AlphaGenome on five single-cell pseudobulk multiome studies (ten native sources across human, macaque, marmoset and mouse), and the inference-bundle loader for the released model weights.",
+  "creators": [
+    {"name": "Knowles, David A."},
+    {"name": "Murphy, Alan"}
+  ],
+  "license": "MIT",
+  "keywords": ["AlphaGenome", "fine-tuning", "LoRA", "single-cell multiome", "chromatin accessibility", "gene expression"],
+  "related_identifiers": [
+    {"identifier": "https://github.com/genomicsxai/alphagenome_ft", "relation": "isDerivedFrom", "resource_type": "software"},
+    {"identifier": "https://huggingface.co/Knowles-Lab/alphagenome-brain-multiome", "relation": "isSupplementedBy", "resource_type": "other"}
+  ]
+}
