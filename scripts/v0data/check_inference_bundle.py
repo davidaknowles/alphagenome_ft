@@ -29,13 +29,14 @@ def _sequence(fasta: Path) -> np.ndarray:
     return one_hot_encoder.DNAOneHotEncoder(dtype=np.float32).encode(sequence)[None]
 
 
-def _load_original(checkpoint: Path, base: Path):
+def _load_original(checkpoint: Path, base: Path, dataset_config: Path | None = None):
     from alphagenome_ft import load_checkpoint
     from alphagenome_ft.finetune import load_targets_config, prepare_head_specs, register_predefined_heads
 
-    run_dir = checkpoint.resolve().parent
-    continuation = json.loads((run_dir / "continuation.json").read_text())
-    datasets = json.loads((REPO_ROOT / continuation["dataset_config"]).read_text())["datasets"]
+    if dataset_config is None:
+        continuation = json.loads((checkpoint.resolve().parent / "continuation.json").read_text())
+        dataset_config = REPO_ROOT / continuation["dataset_config"]
+    datasets = json.loads(Path(dataset_config).read_text())["datasets"]
     specs = [
         spec
         for dataset in datasets
@@ -52,6 +53,7 @@ def main() -> None:
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--bundle", type=Path)
     parser.add_argument("--base-checkpoint", type=Path, default=DEFAULT_BASE)
+    parser.add_argument("--dataset-config", type=Path, help="Training datasets.json; read from continuation.json if omitted.")
     parser.add_argument("--fasta", type=Path, default=Path("/gpfs/commons/groups/knowles_lab/index/hg38/hg38.fa"))
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--name", help="Output name for original/bundle modes; defaults to the mode.")
@@ -92,7 +94,7 @@ def main() -> None:
     )
 
     if args.mode == "original":
-        model = _load_original(args.checkpoint, args.base_checkpoint)
+        model = _load_original(args.checkpoint, args.base_checkpoint, args.dataset_config)
     else:
         model = load_inference_bundle(
             args.bundle, base_checkpoint_path=args.base_checkpoint, init_seq_len=WINDOW[2] - WINDOW[1]
