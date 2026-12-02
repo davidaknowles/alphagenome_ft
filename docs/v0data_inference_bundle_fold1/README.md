@@ -90,7 +90,7 @@ gene_ids, cpm = gene_expression(coverage, annotation, window)  # (genes, 20 grou
 
 `predict_heads` runs all 20 heads in one forward pass and returns, for each head, a dictionary of arrays with shape (batch, positions, tracks). ATAC heads return `predictions_1bp` and `predictions_128bp`; RNA heads return `predictions_128bp`. The prediction is from the forward strand only; average it with the reverse-complement prediction if you need strand symmetry.
 
-GPU kernel autotuning can change predictions slightly between processes. For bit-identical results, set `XLA_FLAGS="--xla_gpu_deterministic_ops=true --xla_gpu_autotune_level=0"` before importing JAX; each bundle was checked to reproduce its source checkpoint exactly under these flags.
+GPU kernel autotuning can change predictions slightly between processes. For bit-identical results, set `XLA_FLAGS="--xla_gpu_deterministic_ops=true --xla_gpu_autotune_level=0"` before importing JAX. Each bundle was checked to reproduce its source checkpoint exactly (all 20 heads, on CPU).
 
 For a variant effect, predict the reference and alternate sequences in the same window and take the difference of the quantity of interest, such as gene-level CPM or ATAC signal near the variant.
 
