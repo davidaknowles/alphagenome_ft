@@ -1,7 +1,7 @@
 """Rewrite a v0data dataset config to split windows by AlphaGenome pretraining folds.
 
 Human and mouse windows are labeled directly from the checkpoint's held-out
-fold regions. Macaque and marmoset windows are labeled by lifting 1 kb bins to
+fold regions. Macaque and marmoset windows are labeled by lifting 4 kb bins (``--bin-size``) to
 hg38, so that sequence orthologous to held-out human regions is held out too.
 Windows that mix splits are dropped. Validation and test windows are then
 subsampled, with a fixed seed, to the number of windows each source had on its
