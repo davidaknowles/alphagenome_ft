@@ -172,6 +172,36 @@ def _plot_specificity(metrics: pd.DataFrame, output_dir: Path) -> None:
     heatmap.save(output_dir / "native_candidate_track_ap_heatmap.png", width=13, height=9, dpi=180, verbose=False)
 
 
+def matched_track_effects(input_dir: Path, matches: pd.DataFrame, *, signed: bool = False) -> tuple[pd.DataFrame, np.ndarray]:
+    """Mean effect over each panel group's matched native tracks.
+
+    Returns the variant table and an array of shape (n_variants, 2) holding the
+    TSS-bin and gene-span effects, the mean over matched tracks of the absolute
+    (or, with ``signed``, the signed) alternate-minus-reference delta.
+    """
+    track_keys = ["output_type", "data_source", "biosample_name", "biosample_type", "assay"]
+    variants = pd.read_csv(input_dir / "variants.tsv", sep="\t")
+    tracks = pd.read_csv(input_dir / "tracks.tsv", sep="\t").fillna("")
+    tracks = tracks.rename(columns={"Assay title": "assay"})
+    effects = np.load(input_dir / "native_vep_delta.npy", mmap_mode="r")
+    track_index = {track_id: i for i, track_id in enumerate(tracks.track_id)}
+    variant_groups = variants.panel.str.extract(r"^(Ast|End|Ext|IN|MG|OD|OPC)", expand=False)
+    selected_effects = np.full((len(variants), 2), np.nan, dtype=np.float32)
+    track_groups = tracks.groupby(track_keys, dropna=False, sort=False)
+    transform = (lambda x: x) if signed else np.abs
+    for match in matches.fillna("").to_dict("records"):
+        group = match["panel_group"]
+        key = tuple(match[column] for column in track_keys)
+        sample = track_groups.get_group(key)
+        channel_indices = np.asarray([track_index[track_id] for track_id in sample.track_id], dtype=np.int32)
+        variant_indices = np.flatnonzero(variant_groups.to_numpy() == group)
+        for summary_index in range(2):
+            selected_effects[variant_indices, summary_index] = transform(
+                effects[variant_indices, summary_index, :][:, channel_indices]
+            ).mean(axis=1)
+    return variants, selected_effects
+
+
 def _write_biological_matches(input_dir: Path, output_dir: Path, metrics: pd.DataFrame) -> None:
     track_keys = ["output_type", "data_source", "biosample_name", "biosample_type", "assay"]
     candidates = metrics.loc[metrics.proxy_tier != "unmatched"].copy()
@@ -186,25 +216,7 @@ def _write_biological_matches(input_dir: Path, output_dir: Path, metrics: pd.Dat
     matches = matches.rename(columns={"tss_bin": "tss_ap", "gene_span": "gene_ap"})
     matches.to_csv(output_dir / "native_biological_track_matches.tsv", sep="\t", index=False)
 
-    variants = pd.read_csv(input_dir / "variants.tsv", sep="\t")
-    tracks = pd.read_csv(input_dir / "tracks.tsv", sep="\t").fillna("")
-    tracks = tracks.rename(columns={"Assay title": "assay"})
-    effects = np.load(input_dir / "native_vep_delta.npy", mmap_mode="r")
-    track_index = {track_id: i for i, track_id in enumerate(tracks.track_id)}
-    variant_groups = variants.panel.str.extract(r"^(Ast|End|Ext|IN|MG|OD|OPC)", expand=False)
-    selected_effects = np.full((len(variants), 2), np.nan, dtype=np.float32)
-    track_groups = tracks.groupby(track_keys, dropna=False, sort=False)
-    for match in matches.to_dict("records"):
-        group = match["panel_group"]
-        key = tuple(match[column] for column in track_keys)
-        sample = track_groups.get_group(key)
-        channel_indices = np.asarray([track_index[track_id] for track_id in sample.track_id], dtype=np.int32)
-        variant_indices = np.flatnonzero(variant_groups.to_numpy() == group)
-        for summary_index in range(2):
-            selected_effects[variant_indices, summary_index] = np.abs(
-                effects[variant_indices, summary_index, :][:, channel_indices]
-            ).mean(axis=1)
-
+    variants, selected_effects = matched_track_effects(input_dir, matches)
     score_table = variants[["panel", "feature", "chrom", "pos", "label", "distance_bin"]].copy()
     score_table["native_tss_effect"] = selected_effects[:, 0]
     score_table["native_gene_effect"] = selected_effects[:, 1]

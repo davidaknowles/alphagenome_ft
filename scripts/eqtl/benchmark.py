@@ -423,8 +423,12 @@ def score_model(
 ) -> list[dict[str, object]]:
     """Score records on their matched tracks.
 
-    If ``track_effects`` is given, the absolute TSS-bin and gene-span effects on
-    every track are appended to its ``tss`` and ``gene`` lists in row order.
+    ``tss_effect`` and ``gene_effect`` are the mean over matched tracks of the
+    absolute alternate-minus-reference change; ``*_signed`` columns are the mean
+    signed change. If ``track_effects`` is given, the absolute TSS-bin and
+    gene-span effects on every track are appended to its ``tss`` and ``gene``
+    lists in row order, and the signed effects to ``tss_signed`` and
+    ``gene_signed`` when those keys are present.
     """
     indices = _track_indices(track_labels)
     groups: dict[tuple[str, int, int, str], list[Record]] = defaultdict(list)
@@ -442,11 +446,16 @@ def score_model(
         for metadata, values in zip(alt_metadata, alt_values):
             record, ref_values, tss_bin, gene_start_bin, gene_end_bin = metadata
             track_index = indices[record.group]
-            tss_effect = float(np.mean(np.abs(values[tss_bin, track_index] - ref_values[tss_bin, track_index])))
-            gene_effect = float(np.mean(np.abs(np.mean(values[gene_start_bin:gene_end_bin, :][:, track_index], axis=0) - np.mean(ref_values[gene_start_bin:gene_end_bin, :][:, track_index], axis=0))))
+            tss_delta = values[tss_bin] - ref_values[tss_bin]
+            gene_delta = np.mean(values[gene_start_bin:gene_end_bin], axis=0, dtype=np.float64) - np.mean(ref_values[gene_start_bin:gene_end_bin], axis=0, dtype=np.float64)
+            tss_effect = float(np.mean(np.abs(tss_delta[track_index])))
+            gene_effect = float(np.mean(np.abs(gene_delta[track_index])))
             if track_effects is not None:
-                track_effects["tss"].append(np.abs(values[tss_bin] - ref_values[tss_bin]).astype(np.float32))
-                track_effects["gene"].append(np.abs(np.mean(values[gene_start_bin:gene_end_bin], axis=0, dtype=np.float64) - np.mean(ref_values[gene_start_bin:gene_end_bin], axis=0, dtype=np.float64)).astype(np.float32))
+                track_effects["tss"].append(np.abs(tss_delta).astype(np.float32))
+                track_effects["gene"].append(np.abs(gene_delta).astype(np.float32))
+                if "tss_signed" in track_effects:
+                    track_effects["tss_signed"].append(tss_delta.astype(np.float32))
+                    track_effects["gene_signed"].append(gene_delta.astype(np.float32))
             output.append({
                 "panel": record.panel,
                 "feature": record.feature,
@@ -459,6 +468,8 @@ def score_model(
                 "distance_bin": record.distance_bin,
                 "tss_effect": tss_effect,
                 "gene_effect": gene_effect,
+                "tss_effect_signed": float(np.mean(tss_delta[track_index])),
+                "gene_effect_signed": float(np.mean(gene_delta[track_index])),
             })
         alt_sequences.clear()
         alt_metadata.clear()
@@ -536,6 +547,7 @@ def main() -> None:
     parser.add_argument("--init-seq-len", type=int, default=131072)
     parser.add_argument("--records-cache", type=Path, default=None)
     parser.add_argument("--panel", action="append", dest="panels", help="Restrict a smoke run to one or more panel names.")
+    parser.add_argument("--positives-only", action="store_true", help="Score only fine-mapped positives, e.g. for sign agreement.")
     args = parser.parse_args()
     if args.window % 128:
         raise ValueError("window must be divisible by 128")
@@ -554,10 +566,12 @@ def main() -> None:
         records, counts = load_records(args.finemap_dir, genes, max_per_panel=args.max_per_panel, seed=args.seed, panels=set(args.panels) if args.panels else None)
         if not args.panels:
             save_records(records_cache, records)
+    if args.positives_only:
+        records = [record for record in records if record.label == 1]
     if args.max_records is not None:
         records = records[: args.max_records]
     (args.output_dir / "sampling_counts.json").write_text(json.dumps(counts, indent=2, sort_keys=True))
-    (args.output_dir / "benchmark_config.json").write_text(json.dumps({"window": args.window, "positive_pip": ">0.75", "negative_pip": "<0.01", "max_per_panel": args.max_per_panel if not args.records_cache else None, "records_cache": str(records_cache), "record_count": len(records), "models": {label: str(path) for label, path in models}, "base_checkpoint": str(args.base_checkpoint), "cell_mapping": {"Ast": "ASC", "End": "Endo", "Ext": "EXC", "IN": "INH", "MG": "MGC", "OD": "ODC", "OPC": "OPC"}, "group_tracks": GROUP_TRACKS}, indent=2, sort_keys=True))
+    (args.output_dir / "benchmark_config.json").write_text(json.dumps({"window": args.window, "positive_pip": ">0.75", "negative_pip": "<0.01", "max_per_panel": args.max_per_panel if not args.records_cache else None, "records_cache": str(records_cache), "record_count": len(records), "positives_only": args.positives_only, "models": {label: str(path) for label, path in models}, "base_checkpoint": str(args.base_checkpoint), "cell_mapping": {"Ast": "ASC", "End": "Endo", "Ext": "EXC", "IN": "INH", "MG": "MGC", "OD": "ODC", "OPC": "OPC"}, "group_tracks": GROUP_TRACKS}, indent=2, sort_keys=True))
     genome, extractor, encoder = load_sequence_tools(args.fasta)
     all_rows = []
     for label, checkpoint in models:
@@ -565,7 +579,7 @@ def main() -> None:
         model = _load_model(label, checkpoint, base_checkpoint=args.base_checkpoint, targets_path=args.targets, init_seq_len=args.init_seq_len, dataset_config=args.dataset_config)
         track_labels = _rna_track_labels()
         print(f"{RNA_HEAD} tracks: {track_labels}", flush=True)
-        track_effects = {"tss": [], "gene": []}
+        track_effects = {"tss": [], "gene": [], "tss_signed": [], "gene_signed": []}
         rows = score_model(model, records, extractor=extractor, encoder=encoder, genome=genome, batch_size=args.batch_size, ref_batch_size=args.ref_batch_size, window=args.window, track_labels=track_labels, track_effects=track_effects)
         for row in rows:
             row["model"] = label
@@ -580,6 +594,8 @@ def main() -> None:
                 args.output_dir / f"track_effects_{label}.npz",
                 tss=np.stack(track_effects["tss"]),
                 gene=np.stack(track_effects["gene"]),
+                tss_signed=np.stack(track_effects["tss_signed"]),
+                gene_signed=np.stack(track_effects["gene_signed"]),
                 tracks=np.asarray(track_labels),
                 panel=np.asarray([row["panel"] for row in rows]),
                 pos=np.asarray([row["pos"] for row in rows]),
