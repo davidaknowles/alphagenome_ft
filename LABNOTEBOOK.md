@@ -914,3 +914,17 @@ FOLD_1 inference bundles for the head-only (epoch 5), LoRA (epoch 18) and LoRA+L
 The FOLD_1 bundle checks ran on CPU because every GPU was allocated (jobs 23790201 to 23790203). For head-only, LoRA and LoRA+LoCon, all 120 output arrays across the 20 heads are identical between the source checkpoint and the bundle, and between two loads of the source checkpoint (maximum absolute difference 0; `results/v0data/inference_bundle_check/fold1_cpu_*/`). The queued GPU checks were cancelled.
 
 Release of the FOLD_1 fine-tune. The three bundles are public at Hugging Face `Knowles-Lab/alphagenome-brain-multiome` (tag `v1`, 85 files matching the bundle checksums), licensed under the AlphaGenome model parameter terms (`license: other`, `alphagenome-license`). The code, split BEDs and ATAC blacklists are GitHub release `v0data-fold1-v1` of `davidaknowles/alphagenome_ft`, archived on Zenodo as DOI 10.5281/zenodo.24764544 (concept DOI 10.5281/zenodo.24764543), with David A. Knowles and Alan Murphy as authors from `.zenodo.json`. The model card links the release and DOI.
+
+eQTL sign agreement. `benchmark.py` now also writes the mean signed alternate-minus-reference change on the matched tracks (`tss_effect_signed`, `gene_effect_signed`) and can score positives only; `scripts/eqtl/sign_agreement.py` compares these signs with the eQTL effect of the alternate allele for PIP > 0.75 variants. Allele orientation: every SingleBrain SNV positive has `match_orientation` forward with `Allele` equal to the alternate and `plink_alt` allele, and `beta` has the sign of `z_original`. The 219 "swap" rows are indels whose `z_ref` equals `z_original` although `Allele` is the alternate allele, so they are dropped. XQTL `betahat` (top-loci table, covers all PIP > 0.75 rows) has no documented effect allele; taking it as the alternate allele, it agrees in sign with SingleBrain `beta` for 1,398 of 1,399 shared positives in the same broad cell type, so the two are oriented the same way. Native AlphaGenome matched tracks (all-folds model), fraction of positives with matching sign:
+
+| Dataset | Variants | n | Gene span | TSS bin |
+|---|---|---:|---:|---:|
+| SingleBrain | all | 19,444 | 0.538 | 0.522 |
+| SingleBrain | <=50 kb | 10,275 | 0.564 | 0.535 |
+| SingleBrain | >50 kb | 9,169 | 0.508 | 0.508 |
+| XQTL | all | 4,486 | 0.589 | 0.551 |
+| XQTL | <=50 kb | 2,852 | 0.620 | 0.570 |
+| XQTL | >50 kb | 1,634 | 0.535 | 0.518 |
+
+Agreement above 0.5 within 50 kb supports the absolute orientation as well. Signed head-only (FOLD_1) scoring of the positives is running as jobs 23794649 (SingleBrain) and 23794650 (XQTL).
+

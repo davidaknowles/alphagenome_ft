@@ -1,0 +1,27 @@
+{
+  "rows": 28399,
+  "allele_is_alt": 28399,
+  "allele_is_ref": 0,
+  "allele_other": 0,
+  "match_orientation": {
+    "forward": 28180,
+    "swap": 219
+  },
+  "sign_beta_equals_sign_z_original": 1.0,
+  "z_ref_equals_minus_z_original_when_allele_is_alt": 0.992288460861298,
+  "z_ref_equals_z_original_when_allele_is_ref": null,
+  "xqtl_singlebrain_shared_positives": 1399,
+  "xqtl_singlebrain_sign_concordance": 0.9992852037169406,
+  "xqtl_positive_rows": 7181,
+  "xqtl_unique_positive_keys": 7179,
+  "coverage": {
+    "singlebrain:native": {
+      "positives_scored": 19729,
+      "with_eqtl_effect": 19709
+    },
+    "xqtl:native": {
+      "positives_scored": 4556,
+      "with_eqtl_effect": 4556
+    }
+  }
+}
