@@ -91,7 +91,7 @@ fi
   --window-size 131072 \
   --stride 131072 \
   --batch-size "${BATCH_SIZE:-8}" \
-  --num-devices 2 \
+  --num-devices "${NUM_DEVICES:-2}" \
   --learning-rate "${LEARNING_RATE:-1e-3}" \
   --weight-decay "${WEIGHT_DECAY:-1e-4}" \
   --adapter-strategy "$strategy" \
