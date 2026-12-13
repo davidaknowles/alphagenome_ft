@@ -909,6 +909,17 @@ After five more days pending, the blacklist adapter arms were moved to one RTX P
 
 On one Blackwell GPU each, epochs took about 4.2 h including validation, and the first logged LoRA losses matched the cancelled two-GPU run to within 0.3 (453.95 vs 453.91 at step 100). Both arms reached epoch 18 in about two days. Best validation mean signed double-centered R: LoRA 0.525 at epoch 15, LoRA+LoCon 0.522 at epoch 14 (epoch 10 was 0.522 as well). The old arms peaked at 0.500 (LoRA, epoch 18) and 0.505 (LoRA+LoCon, epoch 15), but on validation windows that still included blacklisted regions; the matched comparison on the reduced held-out set comes from evaluation arrays 24181336 and 24181337 (collation 24181338) and eQTL jobs 24181339 to 24181344 (collation 24181345).
 
+The evaluation arrays waited for two-GPU slots, so tasks after the first were rerun on one Blackwell GPU each (`NUM_DEVICES=1` in `slurm_joint_multidataset_evaluate.sbatch`, arrays 24205819 and 24205820). Rerunning the completed two-GPU task (LoRA, `hda:human`) on one GPU reproduced signed double-centered R to within 1e-5 for ATAC and 6e-4 for RNA. Matched comparison on the all-source blacklist held-out set (`results/v0data/all_gene_source_specific_raw_zemke_atac_agfold1_blall_headwarm6_adapters_lr3e4_native.md` against `..._headwarm5_blacklist_all_old_native.md`), mean over 20 heads:
+
+| Checkpoint | Valid R | Test R | ATAC test R | RNA test R |
+|---|---:|---:|---:|---:|
+| old LoRA (epoch 18) | 0.518 | 0.505 | 0.660 | 0.350 |
+| blacklist-retrained LoRA (epoch 15) | 0.525 | 0.499 | 0.662 | 0.336 |
+| old LoRA+LoCon (epoch 15) | 0.524 | 0.500 | 0.668 | 0.332 |
+| blacklist-retrained LoRA+LoCon (epoch 14) | 0.522 | 0.509 | 0.668 | 0.351 |
+
+Removing blacklisted windows from training leaves ATAC test R unchanged (+0.002 and 0.000). RNA test R moves by about 0.015 to 0.019 in opposite directions for the two arms, within the per-source RNA variability between runs (for example `hda` RNA test R is 0.420 for old LoRA and 0.262 for retrained LoRA), so there is no consistent gain. The higher validation values seen during training (0.525 against 0.500) came from the old runs being scored on validation windows that still contained blacklisted regions; on matched windows the old validation R is 0.518 and 0.524.
+
 The FOLD_1 split BEDs (`results/v0data/splits_agfold1/`, with pre-subsampling labels in `full/` and `split_summary.json`) are now tracked, since the config that produced them lives under the ignored `outputs/` directory. With the per-source ATAC blacklists in `results/v0data/atac_artifacts/`, they define every held-out window behind the reported correlations; the README there documents assemblies, labeling rules and subsampling. The `prepare_alphagenome_fold_split.py` docstring said 1 kb liftover bins; the run used the 4 kb default.
 
 Epoch accounting for the FOLD_1 chain: the head-only warmup trained from random heads for 10 epochs on the frozen backbone and early-stopped, with best validation at epoch 5 (the reported head-only checkpoint). Both adapter arms start from the epoch-5 heads with a fresh AdamW at learning rate 3e-4 and continue the epoch numbering, so their metric histories repeat warmup epochs 1 to 5. Both arms ran to epoch 18 (13 adapter epochs); the selected checkpoints are LoRA epoch 18 (13 adapter epochs) and LoRA+LoCon epoch 15 (10 adapter epochs).
