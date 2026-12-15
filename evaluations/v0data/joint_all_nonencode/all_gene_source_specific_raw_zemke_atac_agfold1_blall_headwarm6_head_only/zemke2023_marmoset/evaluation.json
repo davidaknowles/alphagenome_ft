@@ -1,0 +1,46 @@
+{
+  "metrics": {
+    "test": {
+      "zemke2023_atac_marmoset": {
+        "differential_pearson_r": 0.5903398986652401,
+        "double_centered_r": 0.5903398986652401,
+        "double_centered_r2": 0.3485011959560859,
+        "loss": 295.65639393723853,
+        "r2_global": 0.5353170530239753,
+        "r2_over_cell_types": -3.79237961769104,
+        "r2_over_loci": 0.5477966964958982
+      },
+      "zemke2023_rna_marmoset": {
+        "differential_pearson_r": 0.3992158901888666,
+        "double_centered_r": 0.3992158901888666,
+        "double_centered_r2": 0.15937332697928921,
+        "loss": 1.012269059049908,
+        "r2_global": 0.49243523853121407,
+        "r2_over_cell_types": -261.9518127441406,
+        "r2_over_loci": 0.5348836255075975
+      }
+    },
+    "valid": {
+      "zemke2023_atac_marmoset": {
+        "differential_pearson_r": 0.6097680307420622,
+        "double_centered_r": 0.6097680307420622,
+        "double_centered_r2": 0.3718170513150525,
+        "loss": 265.50868905385335,
+        "r2_global": 0.5543947210532744,
+        "r2_over_cell_types": -1.0288891792297363,
+        "r2_over_loci": 0.5660217941231649
+      },
+      "zemke2023_rna_marmoset": {
+        "differential_pearson_r": 0.47748988072816895,
+        "double_centered_r": 0.47748988072816895,
+        "double_centered_r2": 0.227996586197801,
+        "loss": 0.8839150150901484,
+        "r2_global": 0.554552888541217,
+        "r2_over_cell_types": -246.23532104492188,
+        "r2_over_loci": 0.5825048038667819
+      }
+    }
+  },
+  "source_epoch": 6,
+  "source_global_step": 121260
+}

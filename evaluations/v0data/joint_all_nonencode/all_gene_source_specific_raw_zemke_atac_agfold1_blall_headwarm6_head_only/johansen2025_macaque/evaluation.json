@@ -1,0 +1,46 @@
+{
+  "metrics": {
+    "test": {
+      "allen_atac_macaque": {
+        "differential_pearson_r": 0.5728706387243501,
+        "double_centered_r": 0.5728706387243501,
+        "double_centered_r2": 0.32818076871244484,
+        "loss": 79.90354009312908,
+        "r2_global": 0.6506408275334923,
+        "r2_over_cell_types": -841.8453979492188,
+        "r2_over_loci": 0.6695084781242212
+      },
+      "allen_rna_macaque": {
+        "differential_pearson_r": 0.3088360663841103,
+        "double_centered_r": 0.3088360663841103,
+        "double_centered_r2": 0.0953797158996106,
+        "loss": 1.0550036844540769,
+        "r2_global": 0.38914949612899574,
+        "r2_over_cell_types": -774.047607421875,
+        "r2_over_loci": 0.42212007881122504
+      }
+    },
+    "valid": {
+      "allen_atac_macaque": {
+        "differential_pearson_r": 0.5448307145046952,
+        "double_centered_r": 0.5448307145046952,
+        "double_centered_r2": 0.2968405074676967,
+        "loss": 71.14557364367056,
+        "r2_global": 0.6293467297924158,
+        "r2_over_cell_types": -2842.304443359375,
+        "r2_over_loci": 0.6617512948651004
+      },
+      "allen_rna_macaque": {
+        "differential_pearson_r": 0.31975362557171066,
+        "double_centered_r": 0.31975362557171066,
+        "double_centered_r2": 0.10224238106625375,
+        "loss": 1.0160952655841475,
+        "r2_global": 0.23139937300059132,
+        "r2_over_cell_types": -1899.1181640625,
+        "r2_over_loci": 0.3312358955918874
+      }
+    }
+  },
+  "source_epoch": 6,
+  "source_global_step": 121260
+}

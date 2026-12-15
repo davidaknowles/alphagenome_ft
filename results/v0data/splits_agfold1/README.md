@@ -36,7 +36,7 @@ Code: `alphagenome_ft/finetune/fold_split.py` (fold regions, liftover and labeli
 
 ## ATAC blacklists
 
-`results/v0data/atac_artifacts/{dataset}_{source}_blacklist.bed`: regions excluded from every split for that source. Any window overlapping a region is removed from training, validation and test. Columns are chromosome, start, end and reason:
+`results/v0data/atac_artifacts/{dataset}_{source}_blacklist.bed`: regions flagged as ATAC artifacts for that source. Any window overlapping a region is removed from validation and test when reporting held-out correlations. Columns are chromosome, start, end and reason:
 
 - `extreme_bin`: 128 bp bins whose minimum across cell groups is at least 10 times the genome-wide 99.99th percentile of the source's ATAC signal, padded by 1 kb.
 - `extreme_window`: windows whose summed ATAC signal is at least twice the 99th percentile over windows.
@@ -44,4 +44,6 @@ Code: `alphagenome_ft/finetune/fold_split.py` (fold regions, liftover and labeli
 
 `johansen2025_marmoset` has no flagged region and no blacklist file. `results/v0data/atac_artifacts/blacklist_all_summary.json` lists the regions and windows removed per source, reason and split. Code: `scripts/v0data/scan_atac_artifacts.py` and `scripts/v0data/build_atac_blacklist.py`.
 
-Reported held-out correlations use the split BEDs here with these blacklists applied (for example, test windows per source fall from 1,055 to 1,019 to 1,020 for human and from 950 to 845 for mouse).
+Reported held-out correlations use the split BEDs here with these blacklists applied (for example, test windows per source fall from 1,055 to 1,019 or 1,020 for human and from 950 to 845 for mouse).
+
+The released checkpoints were trained before these blacklists existed, so their training windows include the flagged regions. As a control, the head-only, LoRA and LoRA+LoCon models were retrained with flagged windows also removed from training (10% of training windows for human sources, 17% for mouse and under 0.1% for macaque and marmoset, which have no ENCODE blacklist). On the same held-out windows, mean test R changed by -0.001, -0.006 and +0.010 respectively, so the released checkpoints are kept.
