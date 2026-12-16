@@ -250,8 +250,8 @@ def panel_eqtl(summaries: dict[str, Path], out: Path) -> None:
 
 SILHOUETTES = Path(__file__).resolve().parents[2] / "docs" / "figures" / "silhouettes"
 TABLE_DATASETS = [
-    ("hda", "Mannens 2024", "first-trimester brain"),
-    ("liu_hdma", "Liu 2026", "fetal multi-organ"),
+    ("hda", "Mannens 2024", "HDA, first-trimester brain"),
+    ("liu_hdma", "Liu 2026", "HDMA, fetal multi-organ"),
     ("johansen2025", "Johansen 2025", "basal ganglia"),
     ("zemke2023", "Zemke 2023", "motor cortex"),
     ("zemke2024", "Zemke 2024", "hippocampus"),
@@ -303,7 +303,7 @@ def silhouette_path(species: str):
     return MplPath(xy, codes), (hi[0] - lo[0]) / (hi[1] - lo[1])
 
 
-def panel_species_table(out: Path, width: float = 1.9, height: float = 1.2) -> None:
+def panel_species_table(out: Path, width: float = 2.05, height: float = 1.2) -> None:
     """Dataset by species grid: cell groups per source (state this in the caption), species silhouettes as column headers."""
     species = list(SPECIES_COLORS)
     present = {(dataset, source) for dataset, source in source_order()}
@@ -331,7 +331,7 @@ def panel_species_table(out: Path, width: float = 1.9, height: float = 1.2) -> N
         + geom_text(label_frame, aes(y="y - 0.2", label="tissue"), x=0.42, ha="right", size=4, color=INK)
         + geom_text(header, aes("x", label="name"), y=top, va="bottom", size=4, color=INK)
         + scale_fill_manual(values=fills, guide=None)
-        + scale_x_continuous(limits=(-1.85, len(species) + 0.5), expand=(0, 0))
+        + scale_x_continuous(limits=(-2.25, len(species) + 0.5), expand=(0, 0))
         + scale_y_continuous(limits=(0.5, top + 1.5), expand=(0, 0))
         + theme_void(base_size=7, base_family="DejaVu Sans")
         + theme(figure_size=(width, height), plot_background=element_rect(fill="white", color="white"), plot_margin=0.01)
