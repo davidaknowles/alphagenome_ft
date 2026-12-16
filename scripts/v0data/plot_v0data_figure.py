@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -249,27 +250,60 @@ def panel_eqtl(summaries: dict[str, Path], out: Path) -> None:
 
 SILHOUETTES = Path(__file__).resolve().parents[2] / "docs" / "figures" / "silhouettes"
 TABLE_DATASETS = [
-    ("hda", "HDA", "first-trimester brain"),
-    ("liu_hdma", "HDMA", "fetal multi-organ"),
+    ("hda", "Mannens 2024", "HDA, first-trimester brain"),
+    ("liu_hdma", "Liu 2026", "HDMA, fetal multi-organ"),
     ("johansen2025", "Johansen 2025", "basal ganglia"),
     ("zemke2023", "Zemke 2023", "motor cortex"),
     ("zemke2024", "Zemke 2024", "hippocampus"),
 ]
 
 
-def silhouette_rgba(species: str) -> np.ndarray:
-    """PhyloPic silhouette recolored to the species color, alpha from the source image."""
-    from matplotlib.colors import to_rgb
-    from PIL import Image
+def silhouette_path(species: str):
+    """Vector PhyloPic silhouette as a matplotlib Path, y up, scaled to unit height.
 
-    alpha = np.asarray(Image.open(SILHOUETTES / f"{species}.png").convert("LA"))[..., 1] / 255.0
-    rgba = np.zeros(alpha.shape + (4,))
-    rgba[..., :3] = to_rgb(SPECIES_COLORS[species])
-    rgba[..., 3] = alpha
-    return rgba
+    PhyloPic vectors are potrace output, one group with a translate/scale(0.1, -0.1)
+    transform and paths built from M, L, C and Z commands (absolute or relative).
+    Returns the path and its width/height ratio.
+    """
+    from matplotlib.path import Path as MplPath
+
+    text = (SILHOUETTES / f"{species}.svg").read_text()
+    vertices, codes = [], []
+    for d in re.findall(r'\sd="([^"]*)"', text, flags=re.S):
+        tokens = re.findall(r"[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?", d)
+        i, cmd, cur, start = 0, None, np.zeros(2), np.zeros(2)
+        while i < len(tokens):
+            if tokens[i].isalpha():
+                cmd = tokens[i]
+                i += 1
+                if cmd in "Zz":
+                    vertices.append(start.copy())
+                    codes.append(MplPath.CLOSEPOLY)
+                    cur = start.copy()
+                    continue
+            n = {"M": 2, "L": 2, "C": 6}[cmd.upper()]
+            vals = np.array(tokens[i:i + n], dtype=float).reshape(-1, 2)
+            i += n
+            points = vals + cur if cmd.islower() else vals
+            if cmd in "Mm":
+                vertices.append(points[0])
+                codes.append(MplPath.MOVETO)
+                start = points[0].copy()
+                cmd = "l" if cmd == "m" else "L"  # implicit lineto after a moveto
+            elif cmd in "Ll":
+                vertices.append(points[0])
+                codes.append(MplPath.LINETO)
+            else:
+                vertices.extend(points)
+                codes.extend([MplPath.CURVE4] * 3)
+            cur = points[-1].copy()
+    xy = np.array(vertices)
+    lo, hi = xy.min(axis=0), xy.max(axis=0)
+    xy = (xy - lo) / (hi[1] - lo[1])  # potrace y already points up before the group's flip
+    return MplPath(xy, codes), (hi[0] - lo[0]) / (hi[1] - lo[1])
 
 
-def panel_species_table(out: Path, width: float = 3.0, height: float = 2.0) -> None:
+def panel_species_table(out: Path, width: float = 3.15, height: float = 2.0) -> None:
     """Dataset by species grid: cell groups per source, species silhouettes as column headers."""
     species = list(SPECIES_COLORS)
     present = {(dataset, source) for dataset, source in source_order()}
@@ -280,7 +314,7 @@ def panel_species_table(out: Path, width: float = 3.0, height: float = 2.0) -> N
         for j, sp in enumerate(species, start=1):
             if (dataset, sp) in present:
                 atac, rna = GROUPS.get((dataset, sp), (47, 47) if dataset == "johansen2025" else (20, 19))
-                text = str(atac) if atac == rna else f"{atac}/{rna}"
+                text = str(rna)
                 rows.append((j, y, sp, text))
             else:
                 rows.append((j, y, "none", ""))
@@ -296,9 +330,9 @@ def panel_species_table(out: Path, width: float = 3.0, height: float = 2.0) -> N
         + geom_text(label_frame, aes(y="y + 0.14", label="name"), x=0.42, ha="right", size=6.5, fontweight="bold", color=INK)
         + geom_text(label_frame, aes(y="y - 0.18", label="tissue"), x=0.42, ha="right", size=5.5, color="#6b6a66")
         + geom_text(header, aes("x", label="name"), y=top, va="bottom", size=6.5, color=INK)
-        + annotate("text", x=(len(species) + 1) / 2, y=0.42, label="Cell groups per source (ATAC/RNA where they differ)", ha="center", size=5, color="#6b6a66")
+        + annotate("text", x=(len(species) + 1) / 2, y=0.42, label="Cell groups per source", ha="center", size=5, color="#6b6a66")
         + scale_fill_manual(values=fills, guide=None)
-        + scale_x_continuous(limits=(-1.45, len(species) + 0.5), expand=(0, 0))
+        + scale_x_continuous(limits=(-1.75, len(species) + 0.5), expand=(0, 0))
         + scale_y_continuous(limits=(0.25, top + 1.5), expand=(0, 0))
         + theme_void(base_size=7, base_family="DejaVu Sans")
         + theme(figure_size=(width, height), plot_background=element_rect(fill="white", color="white"), plot_margin=0.01)
@@ -309,15 +343,20 @@ def panel_species_table(out: Path, width: float = 3.0, height: float = 2.0) -> N
     xlim, ylim = ax.get_xlim(), ax.get_ylim()
     origin = ax.transData.transform((0, 0))
     unit_x, unit_y = ax.transData.transform((1, 1)) - origin
+    from matplotlib.patches import PathPatch
+    from matplotlib.transforms import Affine2D
+
     for j, sp in enumerate(species, start=1):
-        image = silhouette_rgba(sp)
+        path, ratio = silhouette_path(sp)
         h_data = 1.2
-        w_data = h_data * image.shape[1] / image.shape[0] * unit_y / unit_x
+        w_data = h_data * ratio * unit_y / unit_x
         if w_data > 0.8:
             h_data *= 0.8 / w_data
             w_data = 0.8
         y0 = top + 0.28
-        ax.imshow(image, extent=(j - w_data / 2, j + w_data / 2, y0, y0 + h_data), aspect="auto", interpolation="antialiased", zorder=3)
+        # Scale x so the drawn aspect ratio matches the silhouette despite unequal data units.
+        place = Affine2D().scale(h_data * unit_y / unit_x, h_data).translate(j - w_data / 2, y0)
+        ax.add_patch(PathPatch(place.transform_path(path), facecolor=SPECIES_COLORS[sp], edgecolor="none", zorder=3))
     ax.set_xlim(xlim)
     ax.set_ylim(ylim)
     fig.savefig(out / "panel_species_table.pdf")
