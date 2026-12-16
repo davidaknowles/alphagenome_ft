@@ -17,7 +17,7 @@ import pandas as pd
 from plotnine import (
     aes, guide_legend, guides, coord_flip, element_blank, element_line, element_rect, element_text, facet_grid, facet_wrap,
     geom_abline, geom_area, geom_col, geom_hline, geom_line, geom_point, geom_rect,
-    geom_segment, geom_text, geom_tile, ggplot, annotate, labs, position_dodge, scale_color_manual,
+    geom_segment, geom_text, geom_tile, ggplot, labs, position_dodge, scale_color_manual,
     scale_fill_manual, scale_x_continuous, scale_y_continuous, theme, theme_classic, theme_void,
 )
 
@@ -250,8 +250,8 @@ def panel_eqtl(summaries: dict[str, Path], out: Path) -> None:
 
 SILHOUETTES = Path(__file__).resolve().parents[2] / "docs" / "figures" / "silhouettes"
 TABLE_DATASETS = [
-    ("hda", "Mannens 2024", "HDA, first-trimester brain"),
-    ("liu_hdma", "Liu 2026", "HDMA, fetal multi-organ"),
+    ("hda", "Mannens 2024", "first-trimester brain"),
+    ("liu_hdma", "Liu 2026", "fetal multi-organ"),
     ("johansen2025", "Johansen 2025", "basal ganglia"),
     ("zemke2023", "Zemke 2023", "motor cortex"),
     ("zemke2024", "Zemke 2024", "hippocampus"),
@@ -303,8 +303,8 @@ def silhouette_path(species: str):
     return MplPath(xy, codes), (hi[0] - lo[0]) / (hi[1] - lo[1])
 
 
-def panel_species_table(out: Path, width: float = 1.75, height: float = 1.15) -> None:
-    """Dataset by species grid: cell groups per source, species silhouettes as column headers."""
+def panel_species_table(out: Path, width: float = 1.9, height: float = 1.2) -> None:
+    """Dataset by species grid: cell groups per source (state this in the caption), species silhouettes as column headers."""
     species = list(SPECIES_COLORS)
     present = {(dataset, source) for dataset, source in source_order()}
     rows, labels = [], []
@@ -327,12 +327,12 @@ def panel_species_table(out: Path, width: float = 1.75, height: float = 1.15) ->
         ggplot()
         + geom_tile(cells, aes("x", "y", fill="species"), width=0.9, height=0.84, alpha=0.3, color="none")
         + geom_text(cells, aes("x", "y", label="text"), size=5, color=INK)
-        + geom_text(label_frame, aes(y="y", label="name"), x=0.42, ha="right", size=5, color=INK)
+        + geom_text(label_frame, aes(y="y + 0.17", label="name"), x=0.42, ha="right", size=5, fontweight="bold", color=INK)
+        + geom_text(label_frame, aes(y="y - 0.2", label="tissue"), x=0.42, ha="right", size=4, color=INK)
         + geom_text(header, aes("x", label="name"), y=top, va="bottom", size=4, color=INK)
-        + annotate("text", x=(len(species) + 1) / 2, y=0.28, label="Cell groups per source", ha="center", size=4, color=INK)
         + scale_fill_manual(values=fills, guide=None)
-        + scale_x_continuous(limits=(-1.45, len(species) + 0.5), expand=(0, 0))
-        + scale_y_continuous(limits=(0.05, top + 1.5), expand=(0, 0))
+        + scale_x_continuous(limits=(-1.85, len(species) + 0.5), expand=(0, 0))
+        + scale_y_continuous(limits=(0.5, top + 1.5), expand=(0, 0))
         + theme_void(base_size=7, base_family="DejaVu Sans")
         + theme(figure_size=(width, height), plot_background=element_rect(fill="white", color="white"), plot_margin=0.01)
     )
