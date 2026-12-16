@@ -16,8 +16,8 @@ import pandas as pd
 from plotnine import (
     aes, guide_legend, guides, coord_flip, element_blank, element_line, element_rect, element_text, facet_grid, facet_wrap,
     geom_abline, geom_area, geom_col, geom_hline, geom_line, geom_point, geom_rect,
-    geom_segment, geom_text, ggplot, labs, position_dodge, scale_color_manual,
-    scale_fill_manual, scale_x_continuous, scale_y_continuous, theme, theme_classic,
+    geom_segment, geom_text, geom_tile, ggplot, annotate, labs, position_dodge, scale_color_manual,
+    scale_fill_manual, scale_x_continuous, scale_y_continuous, theme, theme_classic, theme_void,
 )
 
 MODEL_COLORS = {"Head-only": "#2a78d6", "LoRA": "#eb6834", "LoRA+LoCon": "#1baf7a", "Native matched tracks": "#eda100"}
@@ -247,6 +247,83 @@ def panel_eqtl(summaries: dict[str, Path], out: Path) -> None:
     save(plot, out / "panel_eqtl", 7.1, 2.0)
 
 
+SILHOUETTES = Path(__file__).resolve().parents[2] / "docs" / "figures" / "silhouettes"
+TABLE_DATASETS = [
+    ("hda", "HDA", "first-trimester brain"),
+    ("liu_hdma", "HDMA", "fetal multi-organ"),
+    ("johansen2025", "Johansen 2025", "basal ganglia"),
+    ("zemke2023", "Zemke 2023", "motor cortex"),
+    ("zemke2024", "Zemke 2024", "hippocampus"),
+]
+
+
+def silhouette_rgba(species: str) -> np.ndarray:
+    """PhyloPic silhouette recolored to the species color, alpha from the source image."""
+    from matplotlib.colors import to_rgb
+    from PIL import Image
+
+    alpha = np.asarray(Image.open(SILHOUETTES / f"{species}.png").convert("LA"))[..., 1] / 255.0
+    rgba = np.zeros(alpha.shape + (4,))
+    rgba[..., :3] = to_rgb(SPECIES_COLORS[species])
+    rgba[..., 3] = alpha
+    return rgba
+
+
+def panel_species_table(out: Path, width: float = 3.0, height: float = 2.0) -> None:
+    """Dataset by species grid: cell groups per source, species silhouettes as column headers."""
+    species = list(SPECIES_COLORS)
+    present = {(dataset, source) for dataset, source in source_order()}
+    rows, labels = [], []
+    for i, (dataset, name, tissue) in enumerate(TABLE_DATASETS):
+        y = len(TABLE_DATASETS) - i
+        labels.append((y, name, tissue))
+        for j, sp in enumerate(species, start=1):
+            if (dataset, sp) in present:
+                atac, rna = GROUPS.get((dataset, sp), (47, 47) if dataset == "johansen2025" else (20, 19))
+                text = str(atac) if atac == rna else f"{atac}/{rna}"
+                rows.append((j, y, sp, text))
+            else:
+                rows.append((j, y, "none", ""))
+    cells = pd.DataFrame(rows, columns=["x", "y", "species", "text"])
+    label_frame = pd.DataFrame(labels, columns=["y", "name", "tissue"])
+    header = pd.DataFrame({"x": range(1, len(species) + 1), "name": [s.capitalize() for s in species]})
+    top = len(TABLE_DATASETS) + 0.62
+    fills = {**SPECIES_COLORS, "none": "#d8d6cf"}
+    plot = (
+        ggplot()
+        + geom_tile(cells, aes("x", "y", fill="species"), width=0.9, height=0.84, alpha=0.3, color="none")
+        + geom_text(cells, aes("x", "y", label="text"), size=6.5, color=INK)
+        + geom_text(label_frame, aes(y="y + 0.14", label="name"), x=0.42, ha="right", size=6.5, fontweight="bold", color=INK)
+        + geom_text(label_frame, aes(y="y - 0.18", label="tissue"), x=0.42, ha="right", size=5.5, color="#6b6a66")
+        + geom_text(header, aes("x", label="name"), y=top, va="bottom", size=6.5, color=INK)
+        + annotate("text", x=(len(species) + 1) / 2, y=0.42, label="Cell groups per source (ATAC/RNA where they differ)", ha="center", size=5, color="#6b6a66")
+        + scale_fill_manual(values=fills, guide=None)
+        + scale_x_continuous(limits=(-1.45, len(species) + 0.5), expand=(0, 0))
+        + scale_y_continuous(limits=(0.25, top + 1.5), expand=(0, 0))
+        + theme_void(base_size=7, base_family="DejaVu Sans")
+        + theme(figure_size=(width, height), plot_background=element_rect(fill="white", color="white"), plot_margin=0.01)
+    )
+    fig = plot.draw()
+    ax = fig.axes[0]
+    fig.canvas.draw()
+    xlim, ylim = ax.get_xlim(), ax.get_ylim()
+    origin = ax.transData.transform((0, 0))
+    unit_x, unit_y = ax.transData.transform((1, 1)) - origin
+    for j, sp in enumerate(species, start=1):
+        image = silhouette_rgba(sp)
+        h_data = 1.2
+        w_data = h_data * image.shape[1] / image.shape[0] * unit_y / unit_x
+        if w_data > 0.8:
+            h_data *= 0.8 / w_data
+            w_data = 0.8
+        y0 = top + 0.28
+        ax.imshow(image, extent=(j - w_data / 2, j + w_data / 2, y0, y0 + h_data), aspect="auto", interpolation="antialiased", zorder=3)
+    ax.set_xlim(xlim)
+    ax.set_ylim(ylim)
+    fig.savefig(out / "panel_species_table.pdf")
+    fig.savefig(out / "panel_species_table.png", dpi=300)
+
+
 def save(plot, stem: Path, width: float, height: float) -> None:
     plot.save(stem.with_suffix(".pdf"), width=width, height=height, verbose=False)
     plot.save(stem.with_suffix(".png"), width=width, height=height, dpi=300, verbose=False)
@@ -254,15 +331,21 @@ def save(plot, stem: Path, width: float, height: float) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--example-dir", type=Path, required=True, help="Directory of predict_example_windows.py outputs")
-    parser.add_argument("--selection", type=Path, required=True, help="select_example_windows.py output")
+    parser.add_argument("--species-table-only", action="store_true", help="Write only the dataset by species table")
+    parser.add_argument("--example-dir", type=Path, help="Directory of predict_example_windows.py outputs")
+    parser.add_argument("--selection", type=Path, help="select_example_windows.py output")
     parser.add_argument("--example-prefix", default="zemke2023_human")
     parser.add_argument("--min-cpm", type=float, default=10.0, help="Genes drawn in the gene track must reach this CPM")
-    parser.add_argument("--evaluation", type=Path, required=True, help="Collated held-out evaluation JSON")
-    parser.add_argument("--eqtl-summary", action="append", required=True, help="NAME=summary.tsv")
+    parser.add_argument("--evaluation", type=Path, help="Collated held-out evaluation JSON")
+    parser.add_argument("--eqtl-summary", action="append", help="NAME=summary.tsv")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
+    panel_species_table(args.output_dir)
+    if args.species_table_only:
+        return
+    if not (args.example_dir and args.selection and args.evaluation and args.eqtl_summary):
+        parser.error("--example-dir, --selection, --evaluation and --eqtl-summary are required unless --species-table-only")
     panel_data(args.output_dir)
     for row in pd.read_csv(args.selection, sep="\t").to_dict("records"):
         example = args.example_dir / f"{args.example_prefix}_{row['chrom']}_{row['start']}"
